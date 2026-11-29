@@ -521,7 +521,7 @@ def _create_citation_attribute(type, value, citation, dataset, results):
 
 def _create_linkeddata(data, subject, results):
     # { "type": "viaf", "value": "https://viaf.org/viaf/12345678" },
-    ldtype = LinkedDataType.objects.filter(name=data.get('type').upper()).first()
+    ldtype = LinkedDataType.objects.filter(name__iexact=data.get('type')).first()
     if not ldtype:
         if type(subject) == ImportedAuthority:
             _create_imported_authority_status(subject.dataset, ImportedAuthorityStatus.Status.ERROR, f'Could not create linked data for authority "{subject.name}" with local id {subject.local_dataset_id}. Invalid linked data type specified: {data.get("type")}. Linked data not created.', results, subject)
