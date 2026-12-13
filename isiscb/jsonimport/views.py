@@ -64,6 +64,8 @@ def view_imported_dataset(request, dataset_id):
         form = UploadJsonDataForm(request.POST, request.FILES, user=request.user)
         if form.is_valid():
             dataset = get_object_or_404(ImportedDataset, pk=dataset_id)
+            if dataset.task and dataset.task.state in [AsyncTask.STATE_PENDING, AsyncTask.STATE_PROCESSING]:
+                return redirect('curation:view_imported_dataset', dataset_id=dataset.pk)
             
             # we need to delete previous data
             for authority in ImportedAuthority.objects.filter(dataset=dataset_id):

@@ -199,10 +199,19 @@
             {% elif dataset.task.state == 'ERROR' %}
                 <span class="label label-danger">{{ dataset.task.state }}</span>
             {% else %}
-                <span class="label label-primary">{{ dataset.task.state }}</span>
-                {% if dataset.task.value %}
-                <small>Imported {{ dataset.task.current_value|floatformat:0 }} records.</small>
-            {% endif %}
+                <div style="margin-bottom: 5px;">
+                    <span class="label label-primary">{{ dataset.task.state }}</span> Imported {{ dataset.task.current_value|floatformat:0 }} of {{ dataset.task.max_value|floatformat:0 }} records.
+                </div>
+                <div class="progress">
+                    <div class="progress-bar" role="progressbar"
+                        aria-label="Upload progress"
+                        aria-valuenow="{{ dataset.task.progress }}"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        style="width: {{ dataset.task.progress }}%;">
+                        <span class="sr-only">{{ dataset.task.progress|floatformat:0 }}% complete</span>
+                    </div>
+                </div>
             {% endif %}
         </td>
     </tr>
@@ -240,6 +249,7 @@
 
 <div class="alert alert-info import-upload-panel">
     <h3 class="import-upload-heading"><i class="fas fa-upload" aria-hidden="true"></i> Step 1: Upload Files</h3>
+    {% if dataset.task.state == 'SUCCESS' or dataset.task.state == 'FAILED' %}
     {% if not dataset.import_task or dataset.import_task.state == 'FAILED' %}
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
@@ -277,6 +287,9 @@
     </form>
     {% else %}
         <i class="fas fa-check-double"></i> Files have been imported into Explore. Please create a new dataset to import more records. <br>
+    {% endif %}
+    {% else %}
+        <i class="fa-solid fa-clock-rotate-left"></i> Files are currently being uploaded. <br>
     {% endif %}
 </div>
 
@@ -416,6 +429,7 @@
 <div class="panel panel-default small" x-data="{
     paramName: 'status', // The name of your URL parameter
     
+    
     handleReload(event, status) {
         // 1. Get the current URL
         let url = new URL(window.location.href);
@@ -429,6 +443,7 @@
         
         // 3. Reload the page by navigating to the new URL
         window.location.href = url.toString();
+        
     }
 }">
     <div class="panel-heading">

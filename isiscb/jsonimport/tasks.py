@@ -193,6 +193,9 @@ def import_records(authorities_file_path, citations_file_path, error_path, datas
         task.save()
 
 def _create_imported_citation(user, task, results, dataset, cit_map, citation_data, default_dataset_id=None):
+    if task:
+        task.current_value = task.current_value + 1
+        task.save()
     try:
         title = citation_data.get('title') or ''
         local_id = citation_data.get('local_citation_id')
@@ -267,9 +270,6 @@ def _create_imported_citation(user, task, results, dataset, cit_map, citation_da
         cit_map[local_id] = cit
 
         _create_imported_citation_status(dataset, ImportedCitationStatus.Status.SUCCESS, f'Created citation "{title}" with local id {local_id}.', results, cit)
-        if task:
-            task.current_value = task.current_value + 1
-            task.save()
 
         return cit
     except Exception as e:
@@ -299,6 +299,9 @@ def _get_citation_type(cit_type):
     return resource_types.get(cit_type.lower(), "")
 
 def _create_imported_authority(user, task, results, dataset, auth_map, authority_data, default_dataset_id=None):
+    if task:
+            task.current_value = task.current_value + 1
+            task.save()
     try:
         name = authority_data.get('name', '')
         type_controlled = _get_authority_type(authority_data.get('authority_type'))
@@ -350,9 +353,6 @@ def _create_imported_authority(user, task, results, dataset, auth_map, authority
     except Exception as e:
         logging.exception(e)
         _create_imported_authority_status(dataset, ImportedAuthorityStatus.Status.ERROR, f'Error creating authority "{name}" with local id {authority_data.get("local_dataset_id") or ""}: {repr(e)}', results, None)
-    if task:
-        task.current_value = task.current_value + 1
-        task.save()
 
 def _create_imported_authority_status(dataset, status, message, results, authority):
     ImportedAuthorityStatus.objects.create(
