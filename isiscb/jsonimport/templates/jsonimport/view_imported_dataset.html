@@ -199,24 +199,15 @@
             {% if dataset.import_task.value %}
                 <small>{{ dataset.import_task.value }}</small>
             {% endif %}
+            {% if dataset.import_task.state == 'COMPLETED' %}
+            <p style="margin-top: 10px;">
+                <a href="{% url 'curation:authority_list' %}?json_import_dataset={{ dataset.id }}"><i class="fas fa-users"></i> See imported authorities</a><br>
+                <a href="{% url 'curation:citation_list' %}?json_import_dataset={{ dataset.id }}"><i class="fas fa-book"></i> See imported citations</a>
+            </p>
+            {% endif %}
         </td>
     </tr>
 </table>
-
-{% if dataset.dataset_status == 'IMPORTED' %}
-<form method="post" action="{% url 'curation:clear_imported_dataset' dataset.id %}">
-    {% csrf_token %}
-    <p>Complete the import process by cleaning up temporary records:</p>
-    <p>
-    <button class="btn btn-danger btn-xs" type="submit" title="Delete intermediate records created during import. This action will not affect the final imported records.">Clean up Import</button>
-    </p> 
-    <small> 
-        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> This will delete intermediate records created during import. 
-        <br><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> After cleaning up the import, you will no longer be able to see the uploaded data and error messages below.
-        <br><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> You will continue to be able to download processing and upload results. 
-        <br><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> This action will not affect the final imported Explore records.</small>
-</form>
-{% endif %}
 
 <div class="panel panel-info import-upload-panel">
     <div class="panel-heading">
@@ -300,7 +291,7 @@
     {% endif %}
 {% endif %}
 
-{% if dataset.dataset_status != 'COMPLETE' %}
+
 <div class="panel panel-info import-create-panel">
     <div class="panel-heading">
         <h3 class="import-create-heading"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Step 2: Review Upload Results</h3>
@@ -318,449 +309,462 @@
             <p>After uploading files in Step 1, review the results here before importing them into Explore.</p>
         {% endif %}
 
-    <div class="panel panel-info small">
-        <div class="panel-heading">
-            <i class="fas fa-check-double"></i> Imported {{authority_import_status_success_count}} total authorities.
-            <br>
-            <i class="fas fa-check-double"></i> Imported {{citation_import_status_success_count}} total citations.
+        {% if dataset.import_task.state != 'COMPLETED' %}
+        <div class="panel panel-info small">
+            <div class="panel-heading">
+                <i class="fas fa-check-double"></i> Imported {{authority_import_status_success_count}} total authorities.
+                <br>
+                <i class="fas fa-check-double"></i> Imported {{citation_import_status_success_count}} total citations.
+            </div>
         </div>
-    </div>
 
-{% if failed_citation_imports.count > 0 %}
-<div x-data="{ open: false }" class="panel panel-danger small">
-    <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-dumpster-fire"></i> Failed to import {{ failed_citation_imports.count }} citations. Click to see details. <i class="fas fa-caret-down"></i>
-    </div>
-    <div x-show="open" >
-        <div class="panel-body">
-            {% for status in failed_citation_imports %}
-                <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
-            {% endfor %}
-        </div>
-    </div>
-</div>
-{% endif %}
-{% if citation_import_status_error.count > 0 %}
-<div x-data="{ open: false }" class="panel panel-danger small">
-    <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-exclamation-circle"></i> {{ citation_import_status_error|length }} errors when importing citations. Click to see details. <i class="fas fa-caret-down"></i>
-    </div>       
-    <div x-show="open" >
-        
-        <div class="panel-body">
-            {% for status in citation_import_status_error %}
-                <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
-            {% endfor %}
-        </div>
-    </div>
-</div>
-{% endif %}
-{% if citation_import_status_warnings|length > 0 %}
-<div x-data="{ open: false }" class="panel panel-warning small">
-    <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-exclamation-circle"></i> {{ citation_import_status_warnings|length }} warnings when importing citations. Click to see details. <i class="fas fa-caret-down"></i>
-    </div>       
-    <div x-show="open" >
-        
-        <div class="panel-body">
-            {% for status in citation_import_status_warnings %}
-                <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
-            {% endfor %}
-        </div>
-    </div>
-</div>
-{% endif %}
-{% if failed_authority_imports.count > 0 %}
-<div x-data="{ open: false }" class="panel panel-danger small">
-    <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-dumpster-fire"></i> Failed to import {{ failed_authority_imports.count }} authorities.  Click to see details. <i class="fas fa-caret-down"></i>
-    </div>
-    <div x-show="open" >
-        <div class="panel-body">
-            {% for status in failed_authority_imports %}
-                <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
-            {% endfor %}
-        </div>
-    </div>
-</div>
-{% endif %}
-{% if authority_import_status_error.count > 0 %}
-<div x-data="{ open: false }" class="panel panel-danger small">
-    <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-exclamation-circle"></i> {{ authority_import_status_error|length }} errors when importing authorities.  Click to see details. <i class="fas fa-caret-down"></i>
-    </div>       
-    <div x-show="open" >
-        <div class="panel-body">
-            {% for status in authority_import_status_error %}
-                <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
-            {% endfor %}
-        </div>
-    </div>
-</div>
-{% endif %}
-{% if authority_import_status_warnings.count > 0 %}
-<div x-data="{ open: false }" class="panel panel-warning small">
-    <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-exclamation-circle"></i> {{ authority_import_status_warnings|length }} warnings when importing authorities.  Click to see details. <i class="fas fa-caret-down"></i>
-    </div>       
-    <div x-show="open" >
-        <div class="panel-body">
-            {% for status in authority_import_status_warnings %}
-                <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
-            {% endfor %}
-        </div>
-    </div>
-</div>
-{% endif %}
 
-</div>
-</div>
-{% endif %}
-
-{% if dataset.dataset_status != 'COMPLETE' %}
-<div class="panel panel-default small" x-data="{
-    paramName: 'status',
-    selectedStatus: 'all',
-
-    init() {
-        const status = new URLSearchParams(window.location.search).get(this.paramName);
-        if (status === 'error' || status === 'no_errors') {
-            this.selectedStatus = status;
-        }
-    },
-
-    handleReload(status) {
-        let url = new URL(window.location.href);
-
-        if (status === 'all') {
-            url.searchParams.delete(this.paramName);
-        } else {
-            url.searchParams.set(this.paramName, status);
-        }
-
-        window.location.href = url.toString();
-    }
-}">
-    <div class="panel-heading">
-        <label class="radio-inline">
-            <input type="radio" name="record_status_filter"
-                :checked="selectedStatus === 'all'"
-                @change="handleReload('all')">
-            Show all records
-        </label>&nbsp;&nbsp;
-        <label class="radio-inline">
-            <input type="radio" name="record_status_filter"
-                :checked="selectedStatus === 'error'"
-                @change="handleReload('error')">
-            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
-            Show only records with errors
-        </label>&nbsp;&nbsp;
-        <label class="radio-inline">
-            <input type="radio" name="record_status_filter"
-                :checked="selectedStatus === 'no_errors'"
-                @change="handleReload('no_errors')">
-            <i class="fas fa-check-circle" aria-hidden="true"></i>
-            Show only records with no errors
-        </label>
-
-    </div>
-</div>
-
-<div class="row">
-<div class="col-md-6">
-<h3>Citations</h3>
-<p class="small text-muted">
-    <span style="color: rgb(27, 149, 27);">{{ citation_ok_count }} OK</span>, <span style="color: rgb(165, 13, 13);">{{ citation_error_count }} with errors</span> out of {{ total_citations }} citations.
-</p>
-<div class="table-responsive">
-<table class="table table-striped small">
-    <th colspan="3">
-        <div class="pagination">
-            <span class="step-links">
-                {% if citations.has_previous %}
-                    <a href="?authority_page={{ authorities.number }}&citation_page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">&laquo; first</a>
-                    <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">previous</a>
-                {% endif %}
-
-                <span class="current">
-                    Page {{ citations.number }} of {{ citations.paginator.num_pages }}.
-                </span>
-
-                {% if citations.has_next %}
-                    <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">next</a>
-                    <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">last &raquo;</a>
-                {% endif %}
-            </span>
-        </div>
-    </th>
-    {% for citation in citations %}
-        <tr>
-            <td width="40px">
-                <div x-data="{ isOpen: false }">
-                {% if citation.import_errors %}
-                <i class="fas fa-exclamation-triangle" title="There were {{ citation.import_errors|length }} errors importing this citation."></i>
-                {% endif %}
+        {% if failed_citation_imports.count > 0 %}
+        <div x-data="{ open: false }" class="panel panel-danger small">
+            <div x-on:click="open = ! open" class="panel-heading">
+                <i class="fas fa-dumpster-fire"></i> Failed to import {{ failed_citation_imports.count }} citations. Click to see details. <i class="fas fa-caret-down"></i>
+            </div>
+            <div x-show="open" >
+                <div class="panel-body">
+                    {% for status in failed_citation_imports %}
+                        <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
+                    {% endfor %}
                 </div>
-            </td>
-            <td width="40px">{{ citation.get_type_controlled_display }}</td>
-            <td width="500px">
-                {{ citation.title }}
-                <div x-data="{ open: false }">
-                    <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Details</a>
+            </div>
+        </div>
+        {% endif %}
+        {% if citation_import_status_error.count > 0 %}
+        <div x-data="{ open: false }" class="panel panel-danger small">
+            <div x-on:click="open = ! open" class="panel-heading">
+                <i class="fas fa-exclamation-circle"></i> {{ citation_import_status_error|length }} errors when importing citations. Click to see details. <i class="fas fa-caret-down"></i>
+            </div>       
+            <div x-show="open" >
                 
-                    <div x-show="open" style="background-color: white;">
-                        Edition details: {{citation.edition_details}}
-                        <br>
-                        Physical details: {{citation.physical_details}}
-                        <br>
-                        Full citation: {{citation.complete_citation}}
-                        <br>
-                        Volume: {{citation.part_detail.volume|default:""}}
-                        <br>
-                        Issue: {{ citation.part_detail.issue_free_text|default:""}}
-                        <br>
-                        Explore Dataset: {{ citation.belongs_to.name|default:""}}
-                        <br>
-                        Pages: {{ citation.part_detail.pages_free_text|default:"" }}
-                        <br>
-                        {% for attribute in citation.get_attributes %}
-                            {{ attribute.attribute_type.name }}: {{ attribute.value }}<br>
-                        {% endfor %}
-                        {% for linked_data in citation.linkeddata_entries.all %}
-                            {{ linked_data.type_controlled.name }}: {{ linked_data.universal_resource_name }}<br>
-                        {% endfor %}
-                    </div>
+                <div class="panel-body">
+                    {% for status in citation_import_status_error %}
+                        <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
+                    {% endfor %}
                 </div>
-                <hr style="margin: 5px 0 5px 0; border-top: 1px solid #ccc;">
-                <div x-data="{ open: false }">
-                    <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Created {{ citation.get_new_authorities|length }} new authorities.</a>
+            </div>
+        </div>
+        {% endif %}
+        {% if citation_import_status_warnings|length > 0 %}
+        <div x-data="{ open: false }" class="panel panel-warning small">
+            <div x-on:click="open = ! open" class="panel-heading">
+                <i class="fas fa-exclamation-circle"></i> {{ citation_import_status_warnings|length }} warnings when importing citations. Click to see details. <i class="fas fa-caret-down"></i>
+            </div>       
+            <div x-show="open" >
                 
-                    <div x-show="open" style="background-color: white;">
-                        <ul>
-                        {% for ac_relation in citation.get_new_authorities %}
-                            <li>
-                                <span class="ac-label">{{ ac_relation.get_type_controlled_display }}</span> {{ ac_relation.authority.name }} ({{ ac_relation.authority.local_dataset_id }})
-                            </li>
-                        {% endfor %}
-                        </ul>
-                    </div>
+                <div class="panel-body">
+                    {% for status in citation_import_status_warnings %}
+                        <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
+                    {% endfor %}
                 </div>
+            </div>
+        </div>
+        {% endif %}
+        {% if failed_authority_imports.count > 0 %}
+        <div x-data="{ open: false }" class="panel panel-danger small">
+            <div x-on:click="open = ! open" class="panel-heading">
+                <i class="fas fa-dumpster-fire"></i> Failed to import {{ failed_authority_imports.count }} authorities.  Click to see details. <i class="fas fa-caret-down"></i>
+            </div>
+            <div x-show="open" >
+                <div class="panel-body">
+                    {% for status in failed_authority_imports %}
+                        <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% if authority_import_status_error.count > 0 %}
+        <div x-data="{ open: false }" class="panel panel-danger small">
+            <div x-on:click="open = ! open" class="panel-heading">
+                <i class="fas fa-exclamation-circle"></i> {{ authority_import_status_error|length }} errors when importing authorities.  Click to see details. <i class="fas fa-caret-down"></i>
+            </div>       
+            <div x-show="open" >
+                <div class="panel-body">
+                    {% for status in authority_import_status_error %}
+                        <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% if authority_import_status_warnings.count > 0 %}
+        <div x-data="{ open: false }" class="panel panel-warning small">
+            <div x-on:click="open = ! open" class="panel-heading">
+                <i class="fas fa-exclamation-circle"></i> {{ authority_import_status_warnings|length }} warnings when importing authorities.  Click to see details. <i class="fas fa-caret-down"></i>
+            </div>       
+            <div x-show="open" >
+                <div class="panel-body">
+                    {% for status in authority_import_status_warnings %}
+                        <div><i class="fas fa-exclamation-triangle"></i> {{ status.message }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
 
-              
-                <div x-data="{ open: false }">
-                    <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Referenced {{ citation.get_existing_authorities|length }} existing authorities.</a>
-                
-                    <div x-show="open" style="background-color: white;">
-                        <ul>
-                        {% for ac_relation in citation.get_existing_authorities %}
-                            <li>
-                                <span class="ac-label-ex">{{ ac_relation.get_type_controlled_display }}</span> {{ ac_relation.get_existing_authority.name }} (ID: {{ ac_relation.get_existing_authority.pk }})
-                            </li>
-                        {% endfor %}
-                        </ul>
-                    </div>
-                </div>
+        <div x-data="{ recordsOpen: true }">
+            <button type="button" class="btn btn-default " style="margin-bottom: 10px;"
+                @click="recordsOpen = !recordsOpen"
+                :aria-expanded="recordsOpen"
+                aria-controls="imported-record-lists">
+                <i class="fas fa-caret-down" aria-hidden="true"></i>
+                <span x-text="recordsOpen ? 'Hide records' : 'Show records'"></span>
+            </button>
+            <div id="imported-record-lists" x-show="recordsOpen">
+        <div class="panel panel-default small" x-data="{
+            paramName: 'status',
+            selectedStatus: 'all',
 
-                
-                <div x-data="{ open: false }">
-                    <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Referenced {{ citation.get_ccrelations_existing_citations|length }} existing citations.</a>
-                
-                    <div x-show="open" style="background-color: white;">
-                        <ul>
-                        {% for cc_relation in citation.get_ccrelations_existing_citations %}
-                        {% if cc_relation.subject == citation %}
-                            <li>
-                                This citation <span class="cc-label">{{ cc_relation.get_type_controlled_display }} </span>
-                                {% if cc_relation.object %}{{ cc_relation.object.title }} (ID: {{ cc_relation.object.pk }}) {% else %} {{ cc_relation.existing_object.title_for_display }} (ID: <a href="{{ cc_relation.existing_object.get_absolute_url }}">{{ cc_relation.existing_object.pk }}</a>) {% endif %}
-                            </li>
-                        {% endif %}
-                        {% if cc_relation.object == citation %}
-                            <li>
-                                {% if cc_relation.subject %}{{ cc_relation.subject.title }} (ID: {{ cc_relation.subject.pk }}) {% else %} {{ cc_relation.existing_subject.title_for_display }} (ID: <a href="{{ cc_relation.existing_subject.get_absolute_url }}">{{ cc_relation.existing_subject.pk }}</a>) {% endif %}
-                                <span class="cc-label">{{ cc_relation.get_type_controlled_display }}</span> this citation
+            init() {
+                const status = new URLSearchParams(window.location.search).get(this.paramName);
+                if (status === 'error' || status === 'no_errors') {
+                    this.selectedStatus = status;
+                }
+            },
+
+            handleReload(status) {
+                let url = new URL(window.location.href);
+
+                if (status === 'all') {
+                    url.searchParams.delete(this.paramName);
+                } else {
+                    url.searchParams.set(this.paramName, status);
+                }
+
+                window.location.href = url.toString();
+            }
+        }">
+            <div class="panel-heading">
+                <label class="radio-inline">
+                    <input type="radio" name="record_status_filter"
+                        :checked="selectedStatus === 'all'"
+                        @change="handleReload('all')">
+                    Show all records
+                </label>&nbsp;&nbsp;
+                <label class="radio-inline">
+                    <input type="radio" name="record_status_filter"
+                        :checked="selectedStatus === 'error'"
+                        @change="handleReload('error')">
+                    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                    Show only records with errors
+                </label>&nbsp;&nbsp;
+                <label class="radio-inline">
+                    <input type="radio" name="record_status_filter"
+                        :checked="selectedStatus === 'no_errors'"
+                        @change="handleReload('no_errors')">
+                    <i class="fas fa-check-circle" aria-hidden="true"></i>
+                    Show only records with no errors
+                </label>
+
+            </div>
+
+            <div class="panel-body">
+                <div class="col-md-6">
+                    <h3>Citations</h3>
+                    <p class="small text-muted">
+                        <span style="color: rgb(27, 149, 27);">{{ citation_ok_count }} OK</span>, <span style="color: rgb(165, 13, 13);">{{ citation_error_count }} with errors</span> out of {{ total_citations }} citations.
+                    </p>
+                    <div class="table-responsive">
+                    <table class="table table-striped small">
+                        <th colspan="3">
+                            <div class="pagination">
+                                <span class="step-links">
+                                    {% if citations.has_previous %}
+                                        <a href="?authority_page={{ authorities.number }}&citation_page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">&laquo; first</a>
+                                        <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">previous</a>
+                                    {% endif %}
+
+                                    <span class="current">
+                                        Page {{ citations.number }} of {{ citations.paginator.num_pages }}.
+                                    </span>
+
+                                    {% if citations.has_next %}
+                                        <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">next</a>
+                                        <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">last &raquo;</a>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </th>
+                        {% for citation in citations %}
+                            <tr>
+                                <td width="40px">
+                                    <div x-data="{ isOpen: false }">
+                                    {% if citation.import_errors %}
+                                    <i class="fas fa-exclamation-triangle" title="There were {{ citation.import_errors|length }} errors importing this citation."></i>
+                                    {% endif %}
+                                    </div>
+                                </td>
+                                <td width="40px">{{ citation.get_type_controlled_display }}</td>
+                                <td width="500px">
+                                    {{ citation.title }}
+                                    <div x-data="{ open: false }">
+                                        <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Details</a>
+                                    
+                                        <div x-show="open" style="background-color: white;">
+                                            Edition details: {{citation.edition_details}}
+                                            <br>
+                                            Physical details: {{citation.physical_details}}
+                                            <br>
+                                            Full citation: {{citation.complete_citation}}
+                                            <br>
+                                            Volume: {{citation.part_detail.volume|default:""}}
+                                            <br>
+                                            Issue: {{ citation.part_detail.issue_free_text|default:""}}
+                                            <br>
+                                            Explore Dataset: {{ citation.belongs_to.name|default:""}}
+                                            <br>
+                                            Pages: {{ citation.part_detail.pages_free_text|default:"" }}
+                                            <br>
+                                            {% for attribute in citation.get_attributes %}
+                                                {{ attribute.attribute_type.name }}: {{ attribute.value }}<br>
+                                            {% endfor %}
+                                            {% for linked_data in citation.linkeddata_entries.all %}
+                                                {{ linked_data.type_controlled.name }}: {{ linked_data.universal_resource_name }}<br>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    <hr style="margin: 5px 0 5px 0; border-top: 1px solid #ccc;">
+                                    <div x-data="{ open: false }">
+                                        <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Created {{ citation.get_new_authorities|length }} new authorities.</a>
+                                    
+                                        <div x-show="open" style="background-color: white;">
+                                            <ul>
+                                            {% for ac_relation in citation.get_new_authorities %}
+                                                <li>
+                                                    <span class="ac-label">{{ ac_relation.get_type_controlled_display }}</span> {{ ac_relation.authority.name }} ({{ ac_relation.authority.local_dataset_id }})
+                                                </li>
+                                            {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+
                                 
-                            </li>
-                        {% endif %}
+                                    <div x-data="{ open: false }">
+                                        <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Referenced {{ citation.get_existing_authorities|length }} existing authorities.</a>
+                                    
+                                        <div x-show="open" style="background-color: white;">
+                                            <ul>
+                                            {% for ac_relation in citation.get_existing_authorities %}
+                                                <li>
+                                                    <span class="ac-label-ex">{{ ac_relation.get_type_controlled_display }}</span> {{ ac_relation.get_existing_authority.name }} (ID: {{ ac_relation.get_existing_authority.pk }})
+                                                </li>
+                                            {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    
+                                    <div x-data="{ open: false }">
+                                        <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Referenced {{ citation.get_ccrelations_existing_citations|length }} existing citations.</a>
+                                    
+                                        <div x-show="open" style="background-color: white;">
+                                            <ul>
+                                            {% for cc_relation in citation.get_ccrelations_existing_citations %}
+                                            {% if cc_relation.subject == citation %}
+                                                <li>
+                                                    This citation <span class="cc-label">{{ cc_relation.get_type_controlled_display }} </span>
+                                                    {% if cc_relation.object %}{{ cc_relation.object.title }} (ID: {{ cc_relation.object.pk }}) {% else %} {{ cc_relation.existing_object.title_for_display }} (ID: <a href="{{ cc_relation.existing_object.get_absolute_url }}">{{ cc_relation.existing_object.pk }}</a>) {% endif %}
+                                                </li>
+                                            {% endif %}
+                                            {% if cc_relation.object == citation %}
+                                                <li>
+                                                    {% if cc_relation.subject %}{{ cc_relation.subject.title }} (ID: {{ cc_relation.subject.pk }}) {% else %} {{ cc_relation.existing_subject.title_for_display }} (ID: <a href="{{ cc_relation.existing_subject.get_absolute_url }}">{{ cc_relation.existing_subject.pk }}</a>) {% endif %}
+                                                    <span class="cc-label">{{ cc_relation.get_type_controlled_display }}</span> this citation
+                                                    
+                                                </li>
+                                            {% endif %}
+                                            {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    <div x-data="{ open: false }">
+                                        <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Referenced {{ citation.get_ccrelations_new_citations|length }} new citations.</a>
+                                    
+                                        <div x-show="open" style="background-color: white;">
+                                            <ul>
+                                            {% for cc_relation in citation.get_ccrelations_new_citations %}
+                                            {% if cc_relation.subject == citation %}
+                                                <li>
+                                                    This citation <span class="cc-label">{{ cc_relation.get_type_controlled_display }} </span>
+                                                    {% if cc_relation.object %}{{ cc_relation.object.title }} (ID: {{ cc_relation.object.pk }}) {% else %} {{ cc_relation.existing_object.title_for_display }} (ID: <a href="{{ cc_relation.existing_object.get_absolute_url }}">{{ cc_relation.existing_object.pk }}</a>) {% endif %}
+                                                </li>
+                                            {% endif %}
+                                            {% if cc_relation.object == citation %}
+                                                <li>
+                                                    {% if cc_relation.subject %}{{ cc_relation.subject.title }} (ID: {{ cc_relation.subject.pk }}) {% else %} {{ cc_relation.existing_subject.title_for_display }} (ID: <a href="{{ cc_relation.existing_subject.get_absolute_url }}">{{ cc_relation.existing_subject.pk }}</a>) {% endif %}
+                                                    <span class="cc-label">{{ cc_relation.get_type_controlled_display }}</span> this citation
+                                                    
+                                                </li>
+                                            {% endif %}
+                                            {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    {% if citation.import_errors|length > 0 %}
+                                    <div x-data="{ open: false }">
+                                        <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Errors ({{ citation.import_errors|length }})</a>
+                                    
+                                        <div x-show="open" style="background-color: white;">
+                                            {% for error in citation.import_errors %}
+                                                    <div style="padding-bottom: 5px"><i class="fas fa-exclamation-triangle"></i> {{ error.message }}</div>
+                                                {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+
+                                    {% if citation.import_infos|length > 0 %}
+                                    <div x-data="{ open: false }">
+                                        <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Information ({{ citation.import_infos|length }})</a>
+                                    
+                                        <div x-show="open" style="background-color: white;">
+                                            {% for info in citation.import_infos %}
+                                                    <div style="padding-bottom: 5px"><i class="fas fa-info-circle"></i> {{ info.message }}</div>
+                                                {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+
+                                    
+                                </td>
+                            </tr>
                         {% endfor %}
-                        </ul>
+                        <th colspan="3">
+                            <div class="pagination">
+                                <span class="step-links">
+                                    {% if citations.has_previous %}
+                                        <a href="?authority_page={{ authorities.number }}&citation_page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">&laquo; first</a>
+                                        <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">previous</a>
+                                    {% endif %}
+
+                                    <span class="current">
+                                        Page {{ citations.number }} of {{ citations.paginator.num_pages }}.
+                                    </span>
+
+                                    {% if citations.has_next %}
+                                        <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">next</a>
+                                        <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">last &raquo;</a>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </th>
+                        <tr></tr>
+                    </table>
                     </div>
                 </div>
 
-                <div x-data="{ open: false }">
-                    <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Referenced {{ citation.get_ccrelations_new_citations|length }} new citations.</a>
-                
-                    <div x-show="open" style="background-color: white;">
-                        <ul>
-                        {% for cc_relation in citation.get_ccrelations_new_citations %}
-                        {% if cc_relation.subject == citation %}
-                            <li>
-                                This citation <span class="cc-label">{{ cc_relation.get_type_controlled_display }} </span>
-                                {% if cc_relation.object %}{{ cc_relation.object.title }} (ID: {{ cc_relation.object.pk }}) {% else %} {{ cc_relation.existing_object.title_for_display }} (ID: <a href="{{ cc_relation.existing_object.get_absolute_url }}">{{ cc_relation.existing_object.pk }}</a>) {% endif %}
-                            </li>
-                        {% endif %}
-                        {% if cc_relation.object == citation %}
-                            <li>
-                                {% if cc_relation.subject %}{{ cc_relation.subject.title }} (ID: {{ cc_relation.subject.pk }}) {% else %} {{ cc_relation.existing_subject.title_for_display }} (ID: <a href="{{ cc_relation.existing_subject.get_absolute_url }}">{{ cc_relation.existing_subject.pk }}</a>) {% endif %}
-                                <span class="cc-label">{{ cc_relation.get_type_controlled_display }}</span> this citation
-                                
-                            </li>
-                        {% endif %}
+                <div class="col-md-6">
+                    <h3>Authorities</h3>
+                    <p class="small text-muted">
+                        <span style="color: rgb(27, 149, 27);">{{ authority_ok_count }} OK</span>, <span style="color: rgb(165, 13, 13);">{{ authority_error_count }} with errors</span> out of {{ total_authorities }} authorities.
+                    </p>
+                    <div class="table-responsive">
+                    <table class="table table-striped small">
+                        <th colspan="3">
+                            <div class="pagination">
+                                <span class="step-links">
+                                    {% if authorities.has_previous %}
+                                        <a href="?citation_page={{ citations.number }}&authority_page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">&laquo; first</a>
+                                        <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">previous</a>
+                                    {% endif %}
+
+                                    <span class="current">
+                                        Page {{ authorities.number }} of {{ authorities.paginator.num_pages }}.
+                                    </span>
+
+                                    {% if authorities.has_next %}
+                                        <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">next</a>
+                                        <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">last &raquo;</a>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </th>
+                        {% for authority in authorities %}
+                            <tr>
+                                <td width="40px">
+                                    {% if authority.import_errors %}
+                                    <i class="fas fa-exclamation-triangle" title="There were {{authority.import_errors|length}} errors importing this authority."></i> 
+                                    {% endif %}
+                                    </div>
+                                </td>
+                                <td width="40px">{{ authority.get_type_controlled_display }}</td>
+                                <td width="400px">
+                                    <div x-data="{ open: false }">
+                                        <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> {{ authority.name }} ({{ authority.local_dataset_id }})</a>
+                                    
+                                        <div x-show="open" style="background-color: white;">
+                                            Classification system: {{ authority.classification_system_object.name|default:"" }}
+                                            <br>
+                                            Classification code: {{ authority.classification_code }}
+                                            <br>
+                                            Explore Dataset: {{ authority.belongs_to.name|default:""}}
+                                            <br>
+                                            {% if authority.type_controlled == "PE" %}
+                                                Last name: {{ authority.personal_name_last }}<br>
+                                                First name: {{ authority.personal_name_first }}<br>
+                                            {% endif %}
+                                            {% for attribute in authority.get_attributes %}
+                                                {{ attribute.attribute_type.name }}: {{ attribute.value }}<br>
+                                            {% endfor %}
+                                            {% for linked_data in authority.linkeddata_entries.all %}
+                                                {{ linked_data.type_controlled.name }}: {{ linked_data.universal_resource_name }}<br>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+
+                                    {% if authority.import_errors|length > 0 %}
+                                    <div x-data="{ open: false }">
+                                        <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Errors ({{ authority.import_errors|length }})</a>
+                                    
+                                        <div x-show="open" style="background-color: white;">
+                                            {% for error in authority.import_errors %}
+                                                <div style="padding-bottom: 5px"><i class="fas fa-exclamation-triangle"></i> {{ error.message }}</div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                </td>
+                            </tr>
                         {% endfor %}
-                        </ul>
-                    </div>
+                        <th colspan="3">
+                            <div class="pagination">
+                                <span class="step-links">
+                                    {% if authorities.has_previous %}
+                                        <a href="?citation_page={{ citations.number }}&authority_page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">&laquo; first</a>
+                                        <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">previous</a>
+                                    {% endif %}
+
+                                    <span class="current">
+                                        Page {{ authorities.number }} of {{ authorities.paginator.num_pages }}.
+                                    </span>
+
+                                    {% if authorities.has_next %}
+                                        <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">next</a>
+                                        <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">last &raquo;</a>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </th>
+                        <tr></tr>
+                    </table>
+
                 </div>
-
-                {% if citation.import_errors|length > 0 %}
-                <div x-data="{ open: false }">
-                    <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Errors ({{ citation.import_errors|length }})</a>
-                
-                    <div x-show="open" style="background-color: white;">
-                        {% for error in citation.import_errors %}
-                                <div style="padding-bottom: 5px"><i class="fas fa-exclamation-triangle"></i> {{ error.message }}</div>
-                            {% endfor %}
-                    </div>
-                </div>
-                {% endif %}
-
-                {% if citation.import_infos|length > 0 %}
-                <div x-data="{ open: false }">
-                    <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Information ({{ citation.import_infos|length }})</a>
-                
-                    <div x-show="open" style="background-color: white;">
-                        {% for info in citation.import_infos %}
-                                <div style="padding-bottom: 5px"><i class="fas fa-info-circle"></i> {{ info.message }}</div>
-                            {% endfor %}
-                    </div>
-                </div>
-                {% endif %}
-
-                
-            </td>
-        </tr>
-    {% endfor %}
-    <th colspan="3">
-        <div class="pagination">
-            <span class="step-links">
-                {% if citations.has_previous %}
-                    <a href="?authority_page={{ authorities.number }}&citation_page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">&laquo; first</a>
-                    <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">previous</a>
-                {% endif %}
-
-                <span class="current">
-                    Page {{ citations.number }} of {{ citations.paginator.num_pages }}.
-                </span>
-
-                {% if citations.has_next %}
-                    <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">next</a>
-                    <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">last &raquo;</a>
-                {% endif %}
-            </span>
+            </div>
         </div>
-    </th>
-    <tr></tr>
-</table>
-</div>
-</div>
-
-<div class="col-md-6">
-<h3>Authorities</h3>
-<p class="small text-muted">
-    <span style="color: rgb(27, 149, 27);">{{ authority_ok_count }} OK</span>, <span style="color: rgb(165, 13, 13);">{{ authority_error_count }} with errors</span> out of {{ total_authorities }} authorities.
-</p>
-<div class="table-responsive">
-<table class="table table-striped small">
-    <th colspan="3">
-        <div class="pagination">
-            <span class="step-links">
-                {% if authorities.has_previous %}
-                    <a href="?citation_page={{ citations.number }}&authority_page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">&laquo; first</a>
-                    <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">previous</a>
-                {% endif %}
-
-                <span class="current">
-                    Page {{ authorities.number }} of {{ authorities.paginator.num_pages }}.
-                </span>
-
-                {% if authorities.has_next %}
-                    <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">next</a>
-                    <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">last &raquo;</a>
-                {% endif %}
-            </span>
         </div>
-    </th>
-    {% for authority in authorities %}
-        <tr>
-            <td width="40px">
-                {% if authority.import_errors %}
-                <i class="fas fa-exclamation-triangle" title="There were {{authority.import_errors|length}} errors importing this authority."></i> 
-                {% endif %}
-                </div>
-            </td>
-            <td width="40px">{{ authority.get_type_controlled_display }}</td>
-            <td width="400px">
-                <div x-data="{ open: false }">
-                    <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> {{ authority.name }} ({{ authority.local_dataset_id }})</a>
-                
-                    <div x-show="open" style="background-color: white;">
-                        Classification system: {{ authority.classification_system_object.name|default:"" }}
-                        <br>
-                        Classification code: {{ authority.classification_code }}
-                        <br>
-                        Explore Dataset: {{ authority.belongs_to.name|default:""}}
-                        <br>
-                        {% if authority.type_controlled == "PE" %}
-                            Last name: {{ authority.personal_name_last }}<br>
-                            First name: {{ authority.personal_name_first }}<br>
-                        {% endif %}
-                        {% for attribute in authority.get_attributes %}
-                            {{ attribute.attribute_type.name }}: {{ attribute.value }}<br>
-                        {% endfor %}
-                        {% for linked_data in authority.linkeddata_entries.all %}
-                            {{ linked_data.type_controlled.name }}: {{ linked_data.universal_resource_name }}<br>
-                        {% endfor %}
-                    </div>
-                </div>
+        {% endif %}
 
-                {% if authority.import_errors|length > 0 %}
-                <div x-data="{ open: false }">
-                    <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Errors ({{ authority.import_errors|length }})</a>
-                
-                    <div x-show="open" style="background-color: white;">
-                        {% for error in authority.import_errors %}
-                            <div style="padding-bottom: 5px"><i class="fas fa-exclamation-triangle"></i> {{ error.message }}</div>
-                        {% endfor %}
-                    </div>
-                </div>
-                {% endif %}
-                
-            </td>
-        </tr>
-    {% endfor %}
-    <th colspan="3">
-        <div class="pagination">
-            <span class="step-links">
-                {% if authorities.has_previous %}
-                    <a href="?citation_page={{ citations.number }}&authority_page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">&laquo; first</a>
-                    <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">previous</a>
-                {% endif %}
-
-                <span class="current">
-                    Page {{ authorities.number }} of {{ authorities.paginator.num_pages }}.
-                </span>
-
-                {% if authorities.has_next %}
-                    <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">next</a>
-                    <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">last &raquo;</a>
-                {% endif %}
-            </span>
-        </div>
-    </th>
-    <tr></tr>
-</table>
+    </div>
+    </div>
 </div>
 </div>
-</div>
-{% endif %}
+
 
 <div class="panel panel-default import-create-panel">
     <div class="panel-heading">
@@ -815,5 +819,35 @@
         {% endif %}
     </div>
 </div>
+
+
+<div class="panel panel-warning import-create-panel">
+    <div class="panel-heading">
+        <h3 class="import-create-heading"><i class="fas fa-broom" aria-hidden="true"></i> Step 4: Clean Up Import</h3>
+    </div>
+    <div class="panel-body">
+        {% if dataset.dataset_status == 'IMPORTED' %}
+        <p>Complete the import process by cleaning up temporary records:</p>
+        <form method="post" action="{% url 'curation:clear_imported_dataset' dataset.id %}">
+            {% csrf_token %}
+            <button class="btn btn-danger" type="submit" title="Delete intermediate records created during import. This action will not affect the final imported records.">Clean up Import</button>
+        </form>
+        <small>
+            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> This will delete intermediate records created during import.
+            <br><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> After cleaning up the import, you will no longer be able to see the uploaded data and error messages on this page.
+            <br><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> You will continue to be able to download processing and upload results.
+            <br><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> This action will not affect the final imported Explore records.
+        </small>
+        {% else %}
+        <p>After the import into Explore is complete, clean up temporary records created during the import process.</p>
+        <small>
+            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i> After cleaning up the import, you will no longer be able to see the uploaded data and error messages on this page.
+            <br><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> You will continue to be able to download processing and upload results.
+            <br><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> This action will not affect the final imported Explore records.
+        </small>
+        {% endif %}
+    </div>
+</div>
+
 
 {% endblock %}
