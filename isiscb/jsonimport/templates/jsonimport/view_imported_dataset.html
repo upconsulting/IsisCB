@@ -5,16 +5,6 @@
 
 {% block extrahead %}
 <style>
-   .modal-backdrop {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background-color: rgba(0, 0, 0, 0.5);
-        z-index: 9998;
-    }
-
     .cc-label {
         display: inline-block;    
         margin: 3px;     
@@ -42,17 +32,6 @@
         border-radius: 3px;
         }
 
-    .import-upload-panel {
-        padding: 18px 20px;
-        border-color: #cbd9df;
-        background-color: #f5f8fa;
-    }
-
-    .import-upload-heading {
-        margin: 0 0 16px;
-        color: #243b45;
-        font-size: 17px;
-    }
 
     .import-file-group {
         padding: 10px 12px 6px;
@@ -84,30 +63,27 @@
         color: #63747b;
     }
 
-    .import-upload-actions {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        margin-top: 16px;
+    .import-upload-results {
+        margin-left: 12px;
     }
 
-    .import-create-panel {
+    .import-create-panel, .import-upload-panel {
         border-color: #cbd9df;
     }
 
-    .import-create-panel > .panel-heading {
+    .import-create-panel  > .panel-heading, .import-upload-panel > .panel-heading {
         padding: 12px 15px;
         border-color: #cbd9df;
         background-color: #edf2f2;
         color: #243b45;
     }
 
-    .import-create-heading {
+    .import-create-heading, .import-upload-heading {
         margin: 0;
         font-size: 17px;
     }
 
-    .import-create-panel > .panel-body {
+    .import-create-panel > .panel-body, .import-upload-panel > .panel-body {
         padding: 16px;
         background-color: #fff;
     }
@@ -133,11 +109,6 @@
             margin-bottom: 12px;
         }
 
-        .import-upload-actions {
-            align-items: flex-start;
-            flex-direction: column;
-            gap: 8px;
-        }
     }
 </style>
 {% endblock %}
@@ -247,54 +218,106 @@
 </form>
 {% endif %}
 
-<div class="alert alert-info import-upload-panel">
-    <h3 class="import-upload-heading"><i class="fas fa-upload" aria-hidden="true"></i> Step 1: Upload Files</h3>
+<div class="panel panel-info import-upload-panel">
+    <div class="panel-heading">
+        <h3 class="import-upload-heading"><i class="fas fa-upload" aria-hidden="true"></i> Step 1: Upload Files</h3>
+    </div>
+    <div class="panel-body">
+    {% if dataset.task and dataset.task.state == 'SUCCESS' %}
+        <p>Upload complete. Review the results in Step 2. If anything needs correcting, upload a revised set of files here before starting the import.</p>
+    {% elif dataset.task and dataset.task.state == 'PENDING' %}
+        <p>Your files are queued for processing. Review the results and continue to Step 3 when processing is complete.</p>
+    {% elif dataset.task and dataset.task.state == 'PROCESSING' %}
+        <p>Your files are being processed. You can review the results and continue to Step 3 when processing is complete.</p>
+    {% else %}
+        <p>Upload the citations and authorities files to begin. You can review the results and upload corrected files before importing into Explore.</p>
+    {% endif %}
     {% if not dataset.task or dataset.task.state == 'SUCCESS' or dataset.task.state == 'FAILED' %} 
     {% if not dataset.import_task or dataset.import_task.state == 'FAILED' or dataset.import_task.state == 'SUCCESS' %}
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        <div class="row">
-            <div class="col-sm-6 form-group">
-                <div class="import-file-group">
-                <label for="id_citations_file">Citations file</label>
-                {{ form.citations_file }}
-                {{ form.citations_file.errors }}
-                <label for="id_citations_dataset">Default dataset</label>
-                <small class="import-file-hint">Used when a citation has no dataset specified.</small>
-                {{ form.citations_dataset }}
-                {{ form.citations_dataset.errors }}
-                </div>
-            </div>
-            <div class="col-sm-6 form-group">
-                <div class="import-file-group">
-                <label for="id_authorities_file">Authorities file</label>
-                {{ form.authorities_file }}
-                {{ form.authorities_file.errors }}
-                <label for="id_authorities_dataset">Default dataset</label>
-                <small class="import-file-hint">Used when an authority has no dataset specified.</small>
-                {{ form.authorities_dataset }}
-                {{ form.authorities_dataset.errors }}
-                </div>
-            </div>
-        </div>
-        {{ form.file.errors }}
-        <div class="import-upload-actions">
-        <button class="btn btn-primary" type="submit"><i class="fas fa-upload" aria-hidden="true"></i> Upload Files</button>
+    <button class="btn btn-primary" type="button" data-toggle="modal" data-target="#uploadFilesModal">
+        <i class="fas fa-upload" aria-hidden="true"></i>
+        {% if dataset.task and dataset.task.state == 'SUCCESS' %}Replace uploaded files{% else %}Choose files to upload{% endif %}
+    </button>
         {% if dataset.import_task.state != 'PENDING' %}
-        <small><a href="{% url 'curation:get_upload_results_file' dataset.id %}" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i> Download processing results</a></small>
+        <small class="import-upload-results"><a href="{% url 'curation:get_upload_results_file' dataset.id %}" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i> Download processing results</a></small>
         {% endif %}
-        </div>
-    </form>
     {% else %}
         <i class="fas fa-check-double"></i> Files have been imported into Explore. Please create a new dataset to import more records. <br>
     {% endif %}
     {% else %}
         <i class="fa-solid fa-clock-rotate-left"></i> Files are currently being uploaded. <br>
     {% endif %}
+    </div>
 </div>
 
+{% if not dataset.task or dataset.task.state == 'SUCCESS' or dataset.task.state == 'FAILED' %}
+    {% if not dataset.import_task or dataset.import_task.state == 'FAILED' or dataset.import_task.state == 'SUCCESS' %}
+<div class="modal fade" id="uploadFilesModal" tabindex="-1" role="dialog" aria-labelledby="uploadFilesModalLabel">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="uploadFilesModalLabel">Upload citations and authorities</h4>
+                </div>
+                <div class="modal-body">
+                    <p>Select both files to validate them and review the results before importing into Explore.</p>
+                    <div class="row">
+                        <div class="col-sm-6 form-group">
+                            <div class="import-file-group">
+                                <label for="id_citations_file">Citations file</label>
+                                {{ form.citations_file }}
+                                {{ form.citations_file.errors }}
+                                <label for="id_citations_dataset">Default dataset</label>
+                                <small class="import-file-hint">Used when a citation has no dataset specified.</small>
+                                {{ form.citations_dataset }}
+                                {{ form.citations_dataset.errors }}
+                            </div>
+                        </div>
+                        <div class="col-sm-6 form-group">
+                            <div class="import-file-group">
+                                <label for="id_authorities_file">Authorities file</label>
+                                {{ form.authorities_file }}
+                                {{ form.authorities_file.errors }}
+                                <label for="id_authorities_dataset">Default dataset</label>
+                                <small class="import-file-hint">Used when an authority has no dataset specified.</small>
+                                {{ form.authorities_dataset }}
+                                {{ form.authorities_dataset.errors }}
+                            </div>
+                        </div>
+                    </div>
+                    {{ form.file.errors }}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                    <button class="btn btn-primary" type="submit"><i class="fas fa-upload" aria-hidden="true"></i> Upload Files</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+    {% endif %}
+{% endif %}
+
 {% if dataset.dataset_status != 'COMPLETE' %}
-<div>
+<div class="panel panel-info import-create-panel">
+    <div class="panel-heading">
+        <h3 class="import-create-heading"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Step 2: Review Upload Results</h3>
+    </div>
+    <div class="panel-body">
+        {% if dataset.task and dataset.task.state == 'SUCCESS' %}
+            <p>Check the citations and authorities, including any errors or warnings, in the results below. If everything looks good, continue to Step 3. If not, upload corrected files in Step 1; the new upload will replace these results.</p>
+            <p>{% if processing_results_download_path %}<a href="{% url 'curation:get_upload_results_file' dataset.id %}" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i> Download Step 1 Log (Upload Results)</a>{% endif %}
+                </p>
+        {% elif dataset.task and dataset.task.state == 'PENDING' %}
+            <p>Your upload is queued. Results will appear here when processing is complete; review them before continuing to Step 3.</p>
+        {% elif dataset.task and dataset.task.state == 'PROCESSING' %}
+            <p>Results will appear here when the upload has finished processing. Review them before continuing to Step 3.</p>
+        {% else %}
+            <p>After uploading files in Step 1, review the results here before importing them into Explore.</p>
+        {% endif %}
+
     <div class="panel panel-info small">
         <div class="panel-heading">
             <i class="fas fa-check-double"></i> Imported {{authority_import_status_success_count}} total authorities.
@@ -302,12 +325,11 @@
             <i class="fas fa-check-double"></i> Imported {{citation_import_status_success_count}} total citations.
         </div>
     </div>
-</div>
-{% endif %}
+
 {% if failed_citation_imports.count > 0 %}
 <div x-data="{ open: false }" class="panel panel-danger small">
     <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-dumpster-fire"></i> Failed to import {{ failed_citation_imports.count }} citations.
+        <i class="fas fa-dumpster-fire"></i> Failed to import {{ failed_citation_imports.count }} citations. Click to see details. <i class="fas fa-caret-down"></i>
     </div>
     <div x-show="open" >
         <div class="panel-body">
@@ -321,7 +343,7 @@
 {% if citation_import_status_error.count > 0 %}
 <div x-data="{ open: false }" class="panel panel-danger small">
     <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-exclamation-circle"></i> {{ citation_import_status_error|length }} errors when importing citations.
+        <i class="fas fa-exclamation-circle"></i> {{ citation_import_status_error|length }} errors when importing citations. Click to see details. <i class="fas fa-caret-down"></i>
     </div>       
     <div x-show="open" >
         
@@ -336,7 +358,7 @@
 {% if citation_import_status_warnings|length > 0 %}
 <div x-data="{ open: false }" class="panel panel-warning small">
     <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-exclamation-circle"></i> {{ citation_import_status_warnings|length }} warnings when importing citations.
+        <i class="fas fa-exclamation-circle"></i> {{ citation_import_status_warnings|length }} warnings when importing citations. Click to see details. <i class="fas fa-caret-down"></i>
     </div>       
     <div x-show="open" >
         
@@ -351,7 +373,7 @@
 {% if failed_authority_imports.count > 0 %}
 <div x-data="{ open: false }" class="panel panel-danger small">
     <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-dumpster-fire"></i> Failed to import {{ failed_authority_imports.count }} authorities.
+        <i class="fas fa-dumpster-fire"></i> Failed to import {{ failed_authority_imports.count }} authorities.  Click to see details. <i class="fas fa-caret-down"></i>
     </div>
     <div x-show="open" >
         <div class="panel-body">
@@ -365,7 +387,7 @@
 {% if authority_import_status_error.count > 0 %}
 <div x-data="{ open: false }" class="panel panel-danger small">
     <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-exclamation-circle"></i> {{ authority_import_status_error|length }} errors when importing authorities.
+        <i class="fas fa-exclamation-circle"></i> {{ authority_import_status_error|length }} errors when importing authorities.  Click to see details. <i class="fas fa-caret-down"></i>
     </div>       
     <div x-show="open" >
         <div class="panel-body">
@@ -379,7 +401,7 @@
 {% if authority_import_status_warnings.count > 0 %}
 <div x-data="{ open: false }" class="panel panel-warning small">
     <div x-on:click="open = ! open" class="panel-heading">
-        <i class="fas fa-exclamation-circle"></i> {{ authority_import_status_warnings|length }} warnings when importing authorities.
+        <i class="fas fa-exclamation-circle"></i> {{ authority_import_status_warnings|length }} warnings when importing authorities.  Click to see details. <i class="fas fa-caret-down"></i>
     </div>       
     <div x-show="open" >
         <div class="panel-body">
@@ -391,84 +413,86 @@
 </div>
 {% endif %}
 
-<div class="panel panel-default import-create-panel">
-    <div class="panel-heading">
-        <h3 class="import-create-heading"><i class="fas fa-database" aria-hidden="true"></i> Step 2: Create Records</h3>
-    </div>
-    <div class="panel-body">
-        {% if dataset.import_task and dataset.import_task.state == 'PENDING' %}
-            <p><i class="fas fa-clock" aria-hidden="true"></i> Records are queued for import into Explore. This may take a few minutes. If this page does not refresh automatically, please refresh the page after a little while to see the results.</p>
-        {% elif dataset.import_task and dataset.import_task.state == 'PROCESSING' %}
-            <p><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Records are being imported into Explore. This may take a few minutes. If this page does not refresh automatically, please refresh the page after a little while to see the results.</p>
-        {% elif dataset.import_task and dataset.import_task.state == 'COMPLETED' %}
-            <p><i class="fas fa-check-circle" aria-hidden="true"></i> Records have been imported for this import set.</p>
-            <div class="import-create-links">
-                <a href="{% url 'curation:authority_list' %}?json_import_dataset={{ dataset.id }}"><i class="fas fa-users"></i> See imported authorities</a>
-                <a href="{% url 'curation:citation_list' %}?json_import_dataset={{ dataset.id }}"><i class="fas fa-book"></i> See imported citations</a>
-                {% if processing_results_download_path %}<a href="{% url 'curation:get_upload_results_file' dataset.id %}" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i> Download Step 1 Log (Upload Results)</a>{% endif %}
-                {% if results_download_path %}<a href="{% url 'curation:get_creation_results_file' dataset.id %}" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i> Download Step 2 Log (Import into Explore Results)</a>{% endif %}
-            </div>
-
-        {% else %}
-            {% if dataset.import_task and dataset.import_task.state == 'FAILED' %}
-            <p><i class="fas fa-exclamation-circle" aria-hidden="true"></i> There were errors importing this import set:</p>
-            <div class="small import-create-error">{{ dataset.dataset_import_errors }}</div>
-            <p>Review the errors, then try again.</p>
-            {% else %}
-            <p>Start creating Explore records from the uploaded citations and authorities.</p>
-            {% endif %}
-            <form method="post" action="{% url 'curation:start_record_creation' dataset.id %}">
-                {% csrf_token %}
-                <button class="btn btn-success" type="submit"><i class="fas fa-play" aria-hidden="true"></i> Start Importing Records</button>
-            </form>
-        {% endif %}
-    </div>
 </div>
+</div>
+{% endif %}
 
 {% if dataset.dataset_status != 'COMPLETE' %}
 <div class="panel panel-default small" x-data="{
-    paramName: 'status', // The name of your URL parameter
-    
-    
-    handleReload(event, status) {
-        // 1. Get the current URL
-        let url = new URL(window.location.href);
-        
-        // 2. Add or remove the parameter based on the checkbox state
-        if (event.target.checked) {
-            url.searchParams.set(this.paramName, status);
-        } else if (url.searchParams.get(this.paramName) === status) {
-            url.searchParams.delete(this.paramName);
+    paramName: 'status',
+    selectedStatus: 'all',
+
+    init() {
+        const status = new URLSearchParams(window.location.search).get(this.paramName);
+        if (status === 'error' || status === 'no_errors') {
+            this.selectedStatus = status;
         }
-        
-        // 3. Reload the page by navigating to the new URL
+    },
+
+    handleReload(status) {
+        let url = new URL(window.location.href);
+
+        if (status === 'all') {
+            url.searchParams.delete(this.paramName);
+        } else {
+            url.searchParams.set(this.paramName, status);
+        }
+
         window.location.href = url.toString();
-        
     }
 }">
     <div class="panel-heading">
-        <label>
-            <input type="checkbox" 
-                :checked="new URLSearchParams(window.location.search).get(paramName) === 'error'"
-                @change="handleReload($event, 'error')">
+        <label class="radio-inline">
+            <input type="radio" name="record_status_filter"
+                :checked="selectedStatus === 'all'"
+                @change="handleReload('all')">
+            Show all records
+        </label>&nbsp;&nbsp;
+        <label class="radio-inline">
+            <input type="radio" name="record_status_filter"
+                :checked="selectedStatus === 'error'"
+                @change="handleReload('error')">
             <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
             Show only records with errors
-        </label>
-        <label style="margin-left: 15px;">
-            <input type="checkbox"
-                :checked="new URLSearchParams(window.location.search).get(paramName) === 'no_errors'"
-                @change="handleReload($event, 'no_errors')">
+        </label>&nbsp;&nbsp;
+        <label class="radio-inline">
+            <input type="radio" name="record_status_filter"
+                :checked="selectedStatus === 'no_errors'"
+                @change="handleReload('no_errors')">
             <i class="fas fa-check-circle" aria-hidden="true"></i>
             Show only records with no errors
         </label>
+
     </div>
 </div>
 
+<div class="row">
+<div class="col-md-6">
 <h3>Citations</h3>
 <p class="small text-muted">
-    {{ citation_ok_count }} OK, {{ citation_error_count }} with errors out of {{ total_citations }} citations.
+    <span style="color: rgb(27, 149, 27);">{{ citation_ok_count }} OK</span>, <span style="color: rgb(165, 13, 13);">{{ citation_error_count }} with errors</span> out of {{ total_citations }} citations.
 </p>
+<div class="table-responsive">
 <table class="table table-striped small">
+    <th colspan="3">
+        <div class="pagination">
+            <span class="step-links">
+                {% if citations.has_previous %}
+                    <a href="?authority_page={{ authorities.number }}&citation_page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">&laquo; first</a>
+                    <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">previous</a>
+                {% endif %}
+
+                <span class="current">
+                    Page {{ citations.number }} of {{ citations.paginator.num_pages }}.
+                </span>
+
+                {% if citations.has_next %}
+                    <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">next</a>
+                    <a href="?authority_page={{ authorities.number }}&citation_page={{ citations.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">last &raquo;</a>
+                {% endif %}
+            </span>
+        </div>
+    </th>
     {% for citation in citations %}
         <tr>
             <td width="40px">
@@ -507,8 +531,7 @@
                         {% endfor %}
                     </div>
                 </div>
-            </td>
-            <td>
+                <hr style="margin: 5px 0 5px 0; border-top: 1px solid #ccc;">
                 <div x-data="{ open: false }">
                     <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Created {{ citation.get_new_authorities|length }} new authorities.</a>
                 
@@ -636,12 +659,35 @@
     </th>
     <tr></tr>
 </table>
+</div>
+</div>
 
+<div class="col-md-6">
 <h3>Authorities</h3>
 <p class="small text-muted">
-    {{ authority_ok_count }} OK, {{ authority_error_count }} with errors out of {{ total_authorities }} authorities.
+    <span style="color: rgb(27, 149, 27);">{{ authority_ok_count }} OK</span>, <span style="color: rgb(165, 13, 13);">{{ authority_error_count }} with errors</span> out of {{ total_authorities }} authorities.
 </p>
+<div class="table-responsive">
 <table class="table table-striped small">
+    <th colspan="3">
+        <div class="pagination">
+            <span class="step-links">
+                {% if authorities.has_previous %}
+                    <a href="?citation_page={{ citations.number }}&authority_page=1{% if status_filter %}&status={{ status_filter }}{% endif %}">&laquo; first</a>
+                    <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">previous</a>
+                {% endif %}
+
+                <span class="current">
+                    Page {{ authorities.number }} of {{ authorities.paginator.num_pages }}.
+                </span>
+
+                {% if authorities.has_next %}
+                    <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">next</a>
+                    <a href="?citation_page={{ citations.number }}&authority_page={{ authorities.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}">last &raquo;</a>
+                {% endif %}
+            </span>
+        </div>
+    </th>
     {% for authority in authorities %}
         <tr>
             <td width="40px">
@@ -674,8 +720,7 @@
                         {% endfor %}
                     </div>
                 </div>
-            </td>
-            <td>
+
                 {% if authority.import_errors|length > 0 %}
                 <div x-data="{ open: false }">
                     <a x-on:click="open = ! open"><i class="fas fa-caret-down"></i> Errors ({{ authority.import_errors|length }})</a>
@@ -712,6 +757,63 @@
     </th>
     <tr></tr>
 </table>
+</div>
+</div>
+</div>
 {% endif %}
+
+<div class="panel panel-default import-create-panel">
+    <div class="panel-heading">
+        <h3 class="import-create-heading"><i class="fas fa-database" aria-hidden="true"></i> Step 3: Import into Explore</h3>
+    </div>
+    <div class="panel-body">
+        {% if dataset.import_task and dataset.import_task.state == 'PENDING' %}
+            <p><i class="fas fa-clock" aria-hidden="true"></i> Records are queued for import into Explore. This may take a few minutes. If this page does not refresh automatically, please refresh the page after a little while to see the results.</p>
+        {% elif dataset.import_task and dataset.import_task.state == 'PROCESSING' %}
+            <p><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Records are being imported into Explore. This may take a few minutes. If this page does not refresh automatically, please refresh the page after a little while to see the results.</p>
+        {% elif dataset.import_task and dataset.import_task.state == 'COMPLETED' %}
+            <p><i class="fas fa-check-circle" aria-hidden="true"></i> Records have been imported for this import set.</p>
+            <div class="import-create-links">
+                <a href="{% url 'curation:authority_list' %}?json_import_dataset={{ dataset.id }}"><i class="fas fa-users"></i> See imported authorities</a>
+                <a href="{% url 'curation:citation_list' %}?json_import_dataset={{ dataset.id }}"><i class="fas fa-book"></i> See imported citations</a>
+                {% if processing_results_download_path %}<a href="{% url 'curation:get_upload_results_file' dataset.id %}" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i> Download Step 1 Log (Upload Results)</a>{% endif %}
+                {% if results_download_path %}<a href="{% url 'curation:get_creation_results_file' dataset.id %}" target="_blank" rel="noopener noreferrer"><i class="fas fa-download"></i> Download Step 2 Log (Import into Explore Results)</a>{% endif %}
+            </div>
+        {% elif dataset.task and dataset.task.state == 'SUCCESS' %}
+            {% if dataset.import_task and dataset.import_task.state == 'FAILED' %}
+                <p><i class="fas fa-exclamation-circle" aria-hidden="true"></i> There were errors importing this import set:</p>
+                <div class="small import-create-error">{{ dataset.dataset_import_errors }}</div>
+                <p>Review the error details above, then try the import again.</p>
+            {% else %}
+                <p>If the upload results above look good, start creating Explore records from the uploaded citations and authorities.</p>
+            {% endif %}
+            <button type="button" class="btn btn-success" data-toggle="modal" data-target="#confirmRecordImportModal">
+                <i class="fas fa-play" aria-hidden="true"></i> Start import into Explore.
+            </button>
+            <div class="modal fade" id="confirmRecordImportModal" tabindex="-1" role="dialog" aria-labelledby="confirmRecordImportModalLabel">
+                <div class="modal-dialog" role="document">
+                    <div class="modal-content">
+                        <form method="post" action="{% url 'curation:start_record_creation' dataset.id %}">
+                            {% csrf_token %}
+                            <div class="modal-header">
+                                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                                <h4 class="modal-title" id="confirmRecordImportModalLabel">Confirm import into Explore</h4>
+                            </div>
+                            <div class="modal-body">
+                                <p>Have you checked the uploaded citation and authority records and confirmed they are ready to import into Explore?</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-default" data-dismiss="modal">No, review the records</button>
+                                <button class="btn btn-success" type="submit"><i class="fas fa-play" aria-hidden="true"></i> Yes, start import</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <p>Upload files in Step 1 and review the results in Step 2 before starting the import into Explore.</p>
+        {% endif %}
+    </div>
+</div>
 
 {% endblock %}
