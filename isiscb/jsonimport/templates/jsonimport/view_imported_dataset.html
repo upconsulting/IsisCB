@@ -249,8 +249,8 @@
 
 <div class="alert alert-info import-upload-panel">
     <h3 class="import-upload-heading"><i class="fas fa-upload" aria-hidden="true"></i> Step 1: Upload Files</h3>
-    {% if dataset.task.state == 'SUCCESS' or dataset.task.state == 'FAILED' %}
-    {% if not dataset.import_task or dataset.import_task.state == 'FAILED' %}
+    {% if not dataset.task or dataset.task.state == 'SUCCESS' or dataset.task.state == 'FAILED' %} 
+    {% if not dataset.import_task or dataset.import_task.state == 'FAILED' or dataset.import_task.state == 'SUCCESS' %}
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <div class="row">
